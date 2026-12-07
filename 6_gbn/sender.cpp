@@ -1,81 +1,99 @@
+
 #include <iostream>
 #include <winsock2.h>
+#include <string>
 using namespace std;
+
+#pragma comment(lib, "ws2_32.lib")
 
 int main() {
     WSADATA wsa;
-    SOCKET client;
-    sockaddr_in addr = {};
-    char buffer[1024] = {0};
+    WSAStartup(MAKEWORD(2, 2), &wsa);
 
-    WSAStartup(MAKEWORD(2,2), &wsa);
+    SOCKET client = socket(AF_INET, SOCK_DGRAM, 0);
 
-    client = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in receiver{};
+    receiver.sin_family = AF_INET;
+    receiver.sin_port = htons(8080);
+    receiver.sin_addr.s_addr = inet_addr("127.0.0.1");
 
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(8080);
-    addr.sin_addr.s_addr = inet_addr("127.0.0.1");
+    DWORD timeout = 2000;
+    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO,
+               (char*)&timeout, sizeof(timeout));
 
-    connect(client, (sockaddr*)&addr, sizeof(addr));
+    string frames[] = {
+        "Hello", "Computer Networks", "Go Back N",
+        "Sliding Window", "Acknowledgement", "Thank You"
+    };
 
-    // Go-Back-N Logic
-
-    int totalFrames = 6;
-    int windowSize = 3;
+    int total = 6;
+    int windowSize = 4;
     int base = 0;
+    int nextSeq = 0;
+    char buffer[1024];
 
-    while (base < totalFrames) {
+    while (base < total) {
 
-        int end = base + windowSize;
+        // Send frames within the window
+        while (nextSeq < base + windowSize &&
+               nextSeq < total) {
 
-        if (end > totalFrames)
-            end = totalFrames;
+            string msg = to_string(nextSeq) + "|" +
+                         frames[nextSeq];
 
-        // Send all frames in the window
-        for (int i = base; i < end; i++) {
+            cout << "Sending Frame " << nextSeq << endl;
 
-            char frame = '0' + i;
+            sendto(client, msg.c_str(), msg.size(), 0,
+                   (sockaddr*)&receiver, sizeof(receiver));
 
-            cout << "Sending Frame " << i << endl;
-
-            send(client, &frame, 1, 0);
+            nextSeq++;
         }
 
-        // Receive acknowledgements
-        while (base < end) {
+        // Wait for acknowledgement
+        sockaddr_in from{};
+        int len = sizeof(from);
 
-            fd_set readSet;
-            FD_ZERO(&readSet);
-            FD_SET(client, &readSet);
+        int n = recvfrom(client, buffer, sizeof(buffer) - 1, 0,
+                         (sockaddr*)&from, &len);
 
-            timeval timeout = {3, 0};
+        if (n > 0) {
+            buffer[n] = '\0';
+            string ack(buffer);
 
-            if (select(0, &readSet, NULL, NULL, &timeout) == 0) {
-                cout << "Timeout! Retransmitting from Frame "<< base << endl;
-                break;
+            cout << "Received " << ack << endl;
+
+            int ackNo = stoi(ack.substr(4));
+
+            if (ackNo > base && ackNo <= nextSeq) {
+                base = ackNo;
             }
-
-            int bytes = recv(client, buffer, 1, 0);
-
-            if (bytes <= 0) {
-                closesocket(client);
-                WSACleanup();
-                return 0;
+            else {
+                cout << "Duplicate ACK received." << endl;
             }
+        }
+        else {
+            cout << "Timeout! Go-Back-N retransmission."
+                 << endl;
 
-            int ack = buffer[0] - '0';
+            // Retransmit all unacknowledged frames
+            for (int i = base; i < nextSeq; i++) {
+                string msg = to_string(i) + "|" + frames[i];
 
-            cout << "Received ACK " << ack << endl;
+                cout << "Retransmitting Frame " << i << endl;
 
-            if (ack > base && ack <= end)
-                base = ack;
+                sendto(client, msg.c_str(), msg.size(), 0,
+                       (sockaddr*)&receiver, sizeof(receiver));
+            }
         }
     }
 
-    cout << "All frames transmitted successfully!" << endl;
+    string end = "END";
+    sendto(client, end.c_str(), end.size(), 0,
+           (sockaddr*)&receiver, sizeof(receiver));
+
+    cout << "All frames transmitted successfully." << endl;
 
     closesocket(client);
     WSACleanup();
-
     return 0;
 }

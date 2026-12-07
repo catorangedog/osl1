@@ -1,72 +1,71 @@
+
 #include <iostream>
 #include <winsock2.h>
+#include <string>
 using namespace std;
+
+#pragma comment(lib, "ws2_32.lib")
 
 int main() {
     WSADATA wsa;
-    SOCKET server, client;
-    sockaddr_in addr = {};
-    char buffer[1024] = {0};
+    WSAStartup(MAKEWORD(2, 2), &wsa);
 
-    WSAStartup(MAKEWORD(2,2), &wsa);
+    SOCKET server = socket(AF_INET, SOCK_DGRAM, 0);
 
-    server = socket(AF_INET, SOCK_STREAM, 0);
-
+    sockaddr_in addr{}, client{};
     addr.sin_family = AF_INET;
     addr.sin_port = htons(8080);
     addr.sin_addr.s_addr = INADDR_ANY;
 
     bind(server, (sockaddr*)&addr, sizeof(addr));
 
-    listen(server, 1);
-
-    client = accept(server, NULL, NULL);
-
-    // Go-Back-N Logic
-
+    int len = sizeof(client);
     int expected = 0;
-    bool lost = false;
+    bool dropFrame1 = true;
+    char buffer[1024];
+
+    cout << "Receiver waiting..." << endl;
 
     while (true) {
+        int n = recvfrom(server, buffer, sizeof(buffer) - 1, 0,
+                         (sockaddr*)&client, &len);
 
-        int bytes = recv(client, buffer, 1, 0);
+        if (n <= 0) continue;
 
-        if (bytes <= 0)
-            break;
+        buffer[n] = '\0';
+        string msg(buffer);
 
-        int seq = buffer[0] - '0';
+        if (msg == "END") break;
 
-        cout << "Received Frame " << seq << endl;
+        int pos = msg.find('|');
+        int seq = stoi(msg.substr(0, pos));
+        string data = msg.substr(pos + 1);
 
-        // Simulate frame loss once
-        if (seq == 1 && !lost) {
+        cout << "Received Frame " << seq
+             << ": " << data << endl;
 
-            cout << "Frame 1 lost!" << endl;
-
-            lost = true;
-            continue;
+        if (seq == 1 && dropFrame1) {
+            cout << "Frame 1 intentionally lost!" << endl;
+            dropFrame1 = false;
         }
-
-        if (seq == expected) {
-
-            cout << "Frame " << seq << " accepted!" << endl;
-
+        else if (seq == expected) {
+            cout << "Frame accepted." << endl;
             expected++;
         }
         else {
-            cout << "Frame " << seq << " discarded!" << endl;
+            cout << "Out-of-order/duplicate frame discarded."
+                 << endl;
         }
 
-        char ack = '0' + expected;
+        string ack = "ACK|" + to_string(expected);
 
-        send(client, &ack, 1, 0);
+        sendto(server, ack.c_str(), ack.size(), 0,
+               (sockaddr*)&client, len);
 
-        cout << "Sending ACK " << expected << endl;
+        cout << "Sent " << ack << endl;
     }
 
-    closesocket(client);
     closesocket(server);
     WSACleanup();
-
     return 0;
 }
