@@ -1,68 +1,94 @@
+
 #include <iostream>
+#include <string>
 #include <winsock2.h>
+
+#pragma comment(lib, "ws2_32.lib")
 using namespace std;
 
 int main() {
     WSADATA wsa;
-    SOCKET client;
-    sockaddr_in addr = {};
-    char buffer[1024] = {0};
+    WSAStartup(MAKEWORD(2, 2), &wsa);
 
-    WSAStartup(MAKEWORD(2,2), &wsa);
+    SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
 
-    client = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in receiver{};
+    receiver.sin_family = AF_INET;
+    receiver.sin_port = htons(8080);
+    receiver.sin_addr.s_addr = inet_addr("127.0.0.1");
 
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(8080);
-    addr.sin_addr.s_addr = inet_addr("127.0.0.1");
+    // Set 2-second timeout for ACK
+    DWORD timeout = 2000;
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO,
+               (char*)&timeout, sizeof(timeout));
 
-    connect(client, (sockaddr*)&addr, sizeof(addr));
+    int sequence = 0;
+    const int totalFrames = 4;
 
-    // One Bit ARQ Logic
+    for (int i = 1; i <= totalFrames; i++) {
+        string payload = "Message " + to_string(i);
+        string frame = to_string(sequence) + "|" + payload;
 
-    int totalFrames = 6;
-    int seq = 0;
-    int i = 0;
+        bool acknowledged = false;
 
-    while (i < totalFrames) {
+        cout << "\nSending Frame " << sequence
+             << ": " << payload << endl;
 
-        char frame = '0' + seq;
+        for (int attempt = 1; attempt <= 3; attempt++) {
 
-        cout << "Sending Frame " << i << " with Sequence " << seq << endl;
+            cout << "Transmission attempt: " << attempt << endl;
 
-        send(client, &frame, 1, 0);
+            sendto(sock, frame.c_str(), (int)frame.length(), 0,
+                   (sockaddr*)&receiver, sizeof(receiver));
 
-        // Timeout
-        fd_set readSet;
-        FD_ZERO(&readSet);
-        FD_SET(client, &readSet);
+            char buffer[100];
+            sockaddr_in from{};
+            int fromLength = sizeof(from);
 
-        timeval timeout = {3, 0};
+            int bytes = recvfrom(sock, buffer, sizeof(buffer) - 1, 0,
+                                 (sockaddr*)&from, &fromLength);
 
-        if (select(0, &readSet, NULL, NULL, &timeout) == 0) {
-            cout << "Timeout! Retransmitting..." << endl;
-            continue;
+            if (bytes > 0) {
+                buffer[bytes] = '\0';
+                string ack(buffer);
+
+                string expectedACK =
+                    "ACK|" + to_string(1 - sequence);
+
+                if (ack == expectedACK) {
+                    cout << "ACK " << (1 - sequence)
+                         << " received successfully!\n";
+
+                    acknowledged = true;
+                    break;
+                }
+            }
+            else {
+                cout << "ACK not received! Timeout occurred.\n";
+                cout << "Retransmitting Frame "
+                     << sequence << "...\n";
+            }
         }
 
-        int bytes = recv(client, buffer, 1, 0);
-
-        if (bytes <= 0)
-            break;
-
-        int ack = buffer[0] - '0';
-
-        cout << "Received ACK " << ack << endl;
-
-        if (ack == seq) {
-            seq = 1 - seq;
-            i++;
+        if (!acknowledged) {
+            cout << "Maximum retries reached. Transmission failed.\n";
+            closesocket(sock);
+            WSACleanup();
+            return 1;
         }
+
+        // Alternate sequence number
+        sequence = 1 - sequence;
     }
 
-    if (i == totalFrames)
-        cout << "All frames transmitted successfully!" << endl;
+    cout << "\nAll frames transmitted successfully!\n";
 
-    closesocket(client);
+    string endMessage = "END";
+
+    sendto(sock, endMessage.c_str(), (int)endMessage.length(), 0,
+           (sockaddr*)&receiver, sizeof(receiver));
+
+    closesocket(sock);
     WSACleanup();
 
     return 0;

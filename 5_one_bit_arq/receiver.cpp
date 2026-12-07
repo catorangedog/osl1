@@ -1,69 +1,90 @@
+
 #include <iostream>
+#include <string>
 #include <winsock2.h>
+
+#pragma comment(lib, "ws2_32.lib")
 using namespace std;
 
 int main() {
     WSADATA wsa;
-    SOCKET server, client;
-    sockaddr_in addr = {};
-    char buffer[1024] = {0};
+    WSAStartup(MAKEWORD(2, 2), &wsa);
 
-    WSAStartup(MAKEWORD(2,2), &wsa);
+    SOCKET sock = socket(AF_INET, SOCK_DGRAM, 0);
 
-    server = socket(AF_INET, SOCK_STREAM, 0);
+    sockaddr_in server{}, sender{};
+    server.sin_family = AF_INET;
+    server.sin_addr.s_addr = INADDR_ANY;
+    server.sin_port = htons(8080);
 
-    addr.sin_family = AF_INET;
-    addr.sin_port = htons(8080);
-    addr.sin_addr.s_addr = INADDR_ANY;
-
-    bind(server, (sockaddr*)&addr, sizeof(addr));
-
-    listen(server, 1);
-
-    client = accept(server, NULL, NULL);
-
-    // One Bit ARQ Logic
-
-    int expected = 0;
-    int count = 0;
-
-    while (true) {
-
-        int bytes = recv(client, buffer, 1, 0);
-
-        if (bytes <= 0)
-            break;
-
-        int seq = buffer[0] - '0';
-
-        cout << "Received Sequence " << seq << endl;
-
-        if (seq == expected) {
-
-            cout << "Frame " << count << " accepted!" << endl;
-
-            count++;
-            expected = 1 - expected;
-
-            // Simulate ACK loss
-            if (count == 2) {
-                cout << "ACK lost!" << endl;
-                continue;
-            }
-        }
-        else {
-            cout << "Duplicate frame discarded!" << endl;
-        }
-
-        char ack = '0' + seq;
-
-        send(client, &ack, 1, 0);
-
-        cout << "Sending ACK " << seq << endl;
+    if (bind(sock, (sockaddr*)&server, sizeof(server)) == SOCKET_ERROR) {
+        cout << "Bind failed: " << WSAGetLastError() << endl;
+        closesocket(sock);
+        WSACleanup();
+        return 1;
     }
 
-    closesocket(client);
-    closesocket(server);
+    cout << "Receiver waiting on port 8080...\n";
+
+    int expectedSequence = 0;
+    bool dropFirstACK = true;
+
+    while (true) {
+        char buffer[1024];
+        int senderLength = sizeof(sender);
+
+        int bytes = recvfrom(sock, buffer, sizeof(buffer) - 1, 0,
+                             (sockaddr*)&sender, &senderLength);
+
+        if (bytes == SOCKET_ERROR) {
+            cout << "Receive error: " << WSAGetLastError() << endl;
+            break;
+        }
+
+        buffer[bytes] = '\0';
+        string frame(buffer);
+
+        if (frame == "END") {
+            cout << "\nTransmission completed.\n";
+            break;
+        }
+
+        if (frame.length() < 3 || frame[1] != '|') {
+            cout << "Invalid frame received.\n";
+            continue;
+        }
+
+        int receivedSequence = frame[0] - '0';
+        string payload = frame.substr(2);
+
+        cout << "\nFrame received: " << frame << endl;
+
+        if (receivedSequence == expectedSequence) {
+            cout << "New frame accepted: " << payload << endl;
+
+            expectedSequence = 1 - expectedSequence;
+        }
+        else {
+            cout << "Duplicate frame detected. Not delivered again.\n";
+        }
+
+        // ACK contains the next expected sequence number
+        string ack = "ACK|" + to_string(expectedSequence);
+
+        // Intentionally lose the first ACK for demonstration
+        if (dropFirstACK && receivedSequence == 0) {
+            cout << "Simulating lost ACK: " << ack << endl;
+            dropFirstACK = false;
+            continue;
+        }
+
+        sendto(sock, ack.c_str(), (int)ack.length(), 0,
+               (sockaddr*)&sender, senderLength);
+
+        cout << "Sending " << ack << endl;
+    }
+
+    closesocket(sock);
     WSACleanup();
 
     return 0;
