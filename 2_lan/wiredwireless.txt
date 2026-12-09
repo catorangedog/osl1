@@ -1,0 +1,722 @@
+========================================================
+Q1(a): SETTING UP SMALL WIRED AND WIRELESS NETWORKS
+========================================================
+
+AIM:
+To establish small wired and wireless networks using
+a switch and an Access Point, install LAN cards,
+assign unique IP addresses and verify connectivity
+using the ping utility.
+
+========================================================
+PART 1: WIRED NETWORK
+========================================================
+
+STEP 1: SELECT DEVICES
+--------------------------------------------------------
+
+Network Devices -> Switches -> 2960 (1 Switch)
+End Devices -> PC (4 PCs)
+
+Devices:
+Switch0
+PC0, PC1, PC2, PC3
+
+STEP 2: CONNECT DEVICES
+--------------------------------------------------------
+
+Use Copper Straight-Through (SOLID BLACK LINE).
+
+PC0 Fa0 <--> Switch0 Fa0/1
+PC1 Fa0 <--> Switch0 Fa0/2
+PC2 Fa0 <--> Switch0 Fa0/3
+PC3 Fa0 <--> Switch0 Fa0/4
+
+TOPOLOGY:
+
+                  Switch0
+           /       /     \       \
+        Fa0/1   Fa0/2   Fa0/3   Fa0/4
+          |       |       |       |
+         PC0     PC1     PC2     PC3
+
+All four connections use solid black wires.
+
+STEP 3: ASSIGN IP ADDRESSES
+--------------------------------------------------------
+
+Click PC -> Desktop -> IP Configuration -> Static
+
+PC0:
+IP Address      : 10.0.0.1
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC1:
+IP Address      : 10.0.0.2
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC2:
+IP Address      : 10.0.0.3
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC3:
+IP Address      : 10.0.0.4
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+Network Address   : 10.0.0.0/24
+Broadcast Address : 10.0.0.255
+
+NOTE:
+No router is required.
+No default gateway is required.
+No VLAN configuration is required.
+No additional switch configuration is required.
+
+All PCs belong to the same network.
+
+STEP 4: PING TESTS
+--------------------------------------------------------
+
+PC0 -> Desktop -> Command Prompt
+
+ping 10.0.0.2
+ping 10.0.0.3
+ping 10.0.0.4
+
+PC3 -> Desktop -> Command Prompt
+
+ping 10.0.0.1
+ping 10.0.0.2
+ping 10.0.0.3
+
+EXPECTED RESULT:
+
+Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+If the first ping fails, wait a few seconds and retry.
+
+STEP 5: VERIFY NETWORK CONFIGURATION
+--------------------------------------------------------
+
+PC0 -> Desktop -> Command Prompt
+
+ipconfig
+ipconfig /all
+arp -a
+
+ipconfig:
+Displays IP address and subnet mask.
+
+ipconfig /all:
+Displays detailed network configuration.
+
+arp -a:
+Displays IP-to-MAC address mappings.
+
+STEP 6: VERIFY SWITCH MAC ADDRESS TABLE
+--------------------------------------------------------
+
+Switch0 -> CLI
+
+enable
+show mac address-table
+
+This displays the MAC addresses learned by the switch
+and their corresponding ports.
+
+Additional verification:
+
+show interfaces status
+
+STEP 7: SAVE
+--------------------------------------------------------
+
+Press Ctrl + S to save Packet Tracer file.
+
+========================================================
+PART 2: WIRELESS NETWORK
+========================================================
+
+STEP 1: SELECT DEVICES
+--------------------------------------------------------
+
+Network Devices -> Wireless Devices -> AccessPoint-PT
+End Devices -> PC (4 PCs)
+
+Devices:
+AccessPoint0
+PC4, PC5, PC6, PC7
+
+TOPOLOGY:
+
+                  AccessPoint0
+                    VIT_WIFI
+           .       .       .       .
+          .       .         .       .
+         PC4     PC5       PC6     PC7
+
+Dotted lines represent wireless connections.
+
+NO PHYSICAL CABLES ARE REQUIRED.
+
+STEP 2: INSTALL WIRELESS LAN CARDS
+--------------------------------------------------------
+
+By default, PCs have wired Ethernet cards.
+Replace them with WMP300N wireless LAN cards.
+
+Click PC4 -> Physical
+
+1. Turn OFF the PC using the round power button.
+2. Scroll down or click Zoom Out.
+3. Locate the larger rectangular Ethernet card
+   near the bottom of the computer cabinet.
+4. Drag the Ethernet card into the MODULES list.
+5. Select WMP300N from the module list on the left.
+6. Drag the WMP300N card with the black antenna
+   from the bottom-right corner into the empty slot.
+7. Turn ON the PC.
+8. Open Config tab.
+9. Verify that Wireless0 appears under INTERFACE.
+
+Repeat for PC5, PC6 and PC7.
+
+MEMORY TRICK: ORIO
+
+O = OFF the PC
+R = Remove Ethernet card
+I = Install WMP300N
+O = ON the PC
+
+SHORTCUT:
+
+Configure one wireless PC completely.
+Duplicate it using Ctrl + C and Ctrl + V.
+Change the IP address of each duplicated PC.
+Verify that wireless settings and card are retained.
+
+STEP 3: CONFIGURE ACCESS POINT
+--------------------------------------------------------
+
+Click AccessPoint0 -> Config -> Port 1
+
+Port Status       : On
+SSID              : VIT_WIFI
+2.4 GHz Channel   : 6
+Coverage Range    : 140 (default)
+Authentication    : WPA2-PSK
+PSK Pass Phrase   : 12345678
+Encryption Type   : AES
+
+Leave all other settings unchanged.
+
+No configuration required in Port 0.
+
+NOTE:
+Port 0 = Wired Ethernet interface
+Port 1 = Wireless interface
+
+SSID = Name of wireless network.
+WPA2-PSK = Password-based wireless authentication.
+AES = Encryption algorithm.
+
+STEP 4: CONFIGURE WIRELESS PCs
+--------------------------------------------------------
+
+Click PC4 -> Config -> Wireless0
+
+Port Status       : On
+SSID              : VIT_WIFI
+Authentication    : WPA2-PSK
+PSK Pass Phrase   : 12345678
+Encryption Type   : AES
+
+Repeat the SAME settings for all four wireless PCs.
+
+All PCs must have the same:
+
+1. SSID
+2. Authentication
+3. Password
+4. Encryption Type
+
+Wireless connection lines should appear automatically.
+
+ALTERNATIVE CONNECTION METHOD:
+
+PC -> Desktop -> PC Wireless -> Connect
+
+1. Click Refresh.
+2. Select VIT_WIFI.
+3. Click Connect.
+4. Enter password 12345678.
+5. Click Connect again.
+
+STEP 5: ASSIGN IP ADDRESSES
+--------------------------------------------------------
+
+PC -> Config -> Wireless0 -> IP Configuration -> Static
+
+OR
+
+PC -> Desktop -> IP Configuration -> Static
+
+PC4:
+IPv4 Address    : 20.0.0.1
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC5:
+IPv4 Address    : 20.0.0.2
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC6:
+IPv4 Address    : 20.0.0.3
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+PC7:
+IPv4 Address    : 20.0.0.4
+Subnet Mask     : 255.255.255.0
+Default Gateway : Blank
+DNS Server      : Blank
+
+Network Address   : 20.0.0.0/24
+Broadcast Address : 20.0.0.255
+
+Leave IPv6 configuration unchanged.
+
+NOTE:
+Select Static instead of DHCP because we do not
+have a DHCP server in this topology.
+
+STEP 6: PING TESTS
+--------------------------------------------------------
+
+PC4 -> Desktop -> Command Prompt
+
+ping 20.0.0.2
+ping 20.0.0.3
+ping 20.0.0.4
+
+PC7 -> Desktop -> Command Prompt
+
+ping 20.0.0.1
+ping 20.0.0.2
+ping 20.0.0.3
+
+EXPECTED RESULT:
+
+Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+If the first ping fails, wait and retry.
+
+STEP 7: VERIFY WIRELESS CONFIGURATION
+--------------------------------------------------------
+
+PC4 -> Desktop -> Command Prompt
+
+ipconfig
+ipconfig /all
+arp -a
+
+EXPECTED IP CONFIGURATION:
+
+Wireless0 Connection:
+
+IPv4 Address : 20.0.0.1
+Subnet Mask  : 255.255.255.0
+
+STEP 8: SAVE
+--------------------------------------------------------
+
+Press Ctrl + S.
+
+========================================================
+WIRED VS WIRELESS NETWORK
+========================================================
+
+Parameter       Wired              Wireless
+--------------------------------------------------------
+Device          Switch             Access Point
+LAN Card        Ethernet           WMP300N
+Cable           Straight-Through   Not Required
+Network         10.0.0.0/24        20.0.0.0/24
+Subnet Mask     255.255.255.0      255.255.255.0
+SSID            Not Required       VIT_WIFI
+Authentication  Not Configured     WPA2-PSK
+Password        Not Required       12345678
+Encryption      Not Configured     AES
+Gateway         Blank              Blank
+Router          Not Required       Not Required
+Testing         Ping               Ping
+
+========================================================
+QUICK REVISION: WIRED NETWORK
+========================================================
+
+1. Take 1 Switch and 4 PCs.
+2. Connect using solid black wires.
+3. Assign IP addresses:
+   10.0.0.1
+   10.0.0.2
+   10.0.0.3
+   10.0.0.4
+4. Subnet mask: 255.255.255.0
+5. Leave gateway and DNS blank.
+6. Perform ping tests.
+7. Verify using ipconfig and arp -a.
+8. Switch CLI:
+   enable
+   show mac address-table
+9. Save.
+
+========================================================
+QUICK REVISION: WIRELESS NETWORK
+========================================================
+
+1. Take 1 Access Point and 4 PCs.
+2. No cables.
+3. Install WMP300N on every PC:
+   OFF -> REMOVE -> INSTALL -> ON
+4. Access Point -> Config -> Port 1:
+   SSID           : VIT_WIFI
+   Channel        : 6
+   Authentication : WPA2-PSK
+   Password       : 12345678
+   Encryption     : AES
+5. PC -> Config -> Wireless0:
+   Same SSID, authentication, password and encryption.
+6. Select Static and assign IP addresses:
+   20.0.0.1
+   20.0.0.2
+   20.0.0.3
+   20.0.0.4
+7. Subnet mask: 255.255.255.0
+8. Leave gateway and DNS blank.
+9. Perform ping tests.
+10. Verify using ipconfig and arp -a.
+11. Save.
+
+========================================================
+MEMORY TRICKS
+========================================================
+
+WIRED:
+Switch -> Solid Wires -> IP -> Ping
+
+WIRELESS:
+AP -> Card -> SSID -> Password -> IP -> Ping
+
+WIRED IP:
+10.0.0.x
+
+WIRELESS IP:
+20.0.0.x
+
+Both use subnet mask:
+255.255.255.0
+
+Wireless settings:
+Same SSID
+Same Password
+Same Authentication
+Same Encryption
+Same Subnet Mask
+Different IP Addresses
+
+========================================================
+ADDITIONAL SYLLABUS CONCEPTS
+========================================================
+
+1. HUB:
+
+A hub operates at the Physical Layer (Layer 1).
+It repeats incoming signals to all other ports.
+
+If asked to demonstrate a hub instead of a switch:
+
+Network Devices -> Hubs -> Hub-PT
+
+Connect PCs to available hub ports using
+Copper Straight-Through cables.
+
+Use the same IP addresses and ping commands
+as the wired network practical.
+
+No CLI configuration is required.
+
+2. LAN CARD:
+
+LAN card is also called NIC
+(Network Interface Card).
+
+It allows a computer to connect to a network.
+
+Wired LAN Card:
+Uses Ethernet cables.
+
+Wireless LAN Card:
+Uses wireless radio signals.
+
+3. PREPARATION OF ETHERNET CABLE:
+
+Required materials:
+- UTP cable (Cat5e/Cat6)
+- RJ45 connectors
+- Crimping tool
+- Cable stripper
+- LAN cable tester
+
+T568B COLOR ORDER:
+
+Pin 1: White Orange
+Pin 2: Orange
+Pin 3: White Green
+Pin 4: Blue
+Pin 5: White Blue
+Pin 6: Green
+Pin 7: White Brown
+Pin 8: Brown
+
+T568A COLOR ORDER:
+
+Pin 1: White Green
+Pin 2: Green
+Pin 3: White Orange
+Pin 4: Blue
+Pin 5: White Blue
+Pin 6: Orange
+Pin 7: White Brown
+Pin 8: Brown
+
+Straight-Through Cable:
+Same standard on both ends.
+T568B - T568B
+OR
+T568A - T568A
+
+Traditional 10/100 Mbps Crossover Cable:
+Different standards on both ends.
+T568A - T568B
+
+CABLE PREPARATION STEPS:
+
+1. Cut the required length of UTP cable.
+2. Strip the outer insulation.
+3. Arrange wires in the required color sequence.
+4. Straighten and trim the wires evenly.
+5. Insert wires into the RJ45 connector.
+6. Crimp using a crimping tool.
+7. Repeat for the other end.
+8. Test using a LAN cable tester.
+
+========================================================
+IMPORTANT VIVA QUESTIONS
+========================================================
+
+Q1. What is LAN?
+
+Local Area Network connects computers within a
+limited geographical area such as a laboratory,
+office or building.
+
+Q2. What is WLAN?
+
+Wireless Local Area Network connects devices
+using wireless radio signals instead of cables.
+
+Q3. What is a NIC?
+
+Network Interface Card is a hardware component
+that allows a computer to connect to a network.
+
+Q4. What is WMP300N?
+
+It is a wireless network adapter used to connect
+desktop computers to wireless networks.
+
+Q5. What is an Access Point?
+
+An Access Point allows wireless devices to connect
+to a local network using Wi-Fi.
+
+Q6. What is SSID?
+
+Service Set Identifier.
+It is the name of a wireless network.
+
+Q7. What is WPA2-PSK?
+
+Wi-Fi Protected Access 2 - Pre-Shared Key.
+It provides password-based wireless security.
+
+Q8. What is AES?
+
+Advanced Encryption Standard.
+It is an encryption algorithm used to protect data.
+
+Q9. What is the difference between hub and switch?
+
+Hub:
+- Physical Layer (Layer 1).
+- Repeats signals to all other ports.
+- Does not maintain a MAC address table.
+- Shared collision domain.
+
+Switch:
+- Data Link Layer (Layer 2).
+- Forwards known unicast frames to the required port.
+- Maintains a MAC address table.
+- Separate collision domain for each port.
+
+Q10. Which cable connects PC to Switch?
+
+Copper Straight-Through (solid black line).
+
+Q11. Which cable traditionally connects PC to PC?
+
+Copper Cross-Over (dashed black line).
+
+Modern devices with Auto-MDI/MDIX may support either.
+
+Q12. Is a cable required for wireless communication?
+
+No. Wireless communication uses radio waves.
+
+Q13. Why are IP addresses unique?
+
+To identify individual devices and avoid IP conflicts.
+
+Q14. Why is the subnet mask the same for all PCs?
+
+Because the PCs in each LAN belong to the same subnet.
+
+Q15. Why is no default gateway required?
+
+Because all communicating devices in each LAN belong
+to the same IP subnet.
+
+Q16. Can the wired PC0 ping wireless PC4 in this setup?
+
+No. They are in separate networks and there is
+no router connecting them.
+
+Q17. What is ping?
+
+A utility used to test network connectivity.
+
+Q18. Which protocol does ping use?
+
+ICMP (Internet Control Message Protocol).
+
+Q19. What is ARP?
+
+Address Resolution Protocol.
+It resolves IPv4 addresses to MAC addresses
+on the local network.
+
+Q20. Which command displays the ARP table?
+
+arp -a
+
+Q21. Which command displays switch MAC addresses?
+
+show mac address-table
+
+Q22. What is DHCP?
+
+Dynamic Host Configuration Protocol.
+It automatically assigns IP configuration to devices.
+
+Q23. Why did we select Static instead of DHCP?
+
+Because no DHCP server is configured in our network.
+
+Q24. What is a MAC address?
+
+A hardware address used to identify a network
+interface at the Data Link Layer.
+
+Q25. What is RJ45?
+
+A connector commonly used with twisted-pair
+Ethernet cables.
+
+Q26. What is UTP?
+
+Unshielded Twisted Pair.
+
+Q27. Why are Ethernet cable wires twisted?
+
+To reduce electromagnetic interference and crosstalk.
+
+Q28. What is IEEE 802.11?
+
+A family of standards for wireless LAN communication.
+
+Q29. What is IEEE 802.3?
+
+A family of standards for Ethernet communication.
+
+Q30. Why must the PC be switched off before
+     replacing the network card?
+
+To safely remove and install hardware modules.
+
+========================================================
+TROUBLESHOOTING
+========================================================
+
+IF WIRED PING FAILS:
+
+1. Check cable type.
+2. Check cable connections.
+3. Wait until link indicators become green.
+4. Check IP addresses.
+5. Check subnet masks.
+6. Check for duplicate IP addresses.
+7. Retry ping.
+
+IF WIRELESS PING FAILS:
+
+1. Verify WMP300N is installed.
+2. Verify PC is powered ON.
+3. Verify Wireless0 interface is ON.
+4. Verify Access Point Port 1 is ON.
+5. Check SSID: VIT_WIFI
+6. Check Authentication: WPA2-PSK
+7. Check Password: 12345678
+8. Check Encryption: AES
+9. Check that PCs are within coverage range.
+10. Check that wireless association is established.
+11. Check Static IP addresses.
+12. Check subnet masks.
+13. Check for duplicate IP addresses.
+14. Retry ping.
+
+========================================================
+RESULT
+========================================================
+
+After successful ping verification, small wired and
+wireless networks are established using a switch
+and an Access Point respectively.
+
+Wireless LAN cards are installed, unique IP addresses
+are assigned and network connectivity is verified
+using the ping utility.
+
+========================================================
