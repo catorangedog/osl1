@@ -1,154 +1,391 @@
-Practical 15: Implement Subnetting and Test IP Addressing Schemes
-Aim: To divide a network into smaller subnets, assign IP addresses and test communication using Cisco Packet Tracer.
-Step 1: Add devices in Packet Tracer
-Add the following devices:
-- 1 Router (2911)
-- 2 Switches (2960)
-- 4 PCs
-Step 2: Connect the devices
-Select Copper Straight-Through cable.
+PRACTICAL: Implement Subnetting and Test IP Addressing
+Schemes using Cisco Packet Tracer
 
-Connect like this:
-Connection	Port
-Router G0/0 → Switch0	Fa0/1
-Router G0/1 → Switch1	Fa0/1
-PC0 → Switch0	Fa0/2
-PC1 → Switch0	Fa0/3
-PC2 → Switch1	Fa0/2
-PC3 → Switch1	Fa0/3
+STEP 1: TAKE DEVICES
 
-Step 3: Divide the network into subnets
-Original network:
+- Network Devices -> Routers -> 2911 (1 router)
+- Network Devices -> Switches -> 2960 (2 switches)
+- End Devices -> PC (4 PCs)
+- Connections -> Copper Straight-Through (6 solid wires)
 
-192.168.10.0/24
+STEP 2: CONNECT DEVICES
 
-Divide it into two subnets using /26.
-Subnet	Network address	Subnet mask
-Subnet 1	192.168.10.0	255.255.255.192
-Subnet 2	192.168.10.64	255.255.255.192
+                  Router0
+                  /     \
+             Switch0   Switch1
+              /   \     /   \
+            PC0   PC1  PC2   PC3
 
-Each subnet supports 62 usable host addresses.
-Step 4: Configure Router0
-Click Router0 → CLI.
+Router0 G0/0 -> Switch0 G0/1
+Router0 G0/1 -> Switch1 G0/1
 
-Press Enter and type:
+PC0 FastEthernet0 -> Switch0 Fa0/1
+PC1 FastEthernet0 -> Switch0 Fa0/2
+
+PC2 FastEthernet0 -> Switch1 Fa0/1
+PC3 FastEthernet0 -> Switch1 Fa0/2
+
+Remember:
+- PC to Switch = Solid wire
+- Router to Switch = Solid wire
+- All 6 wires are solid.
+
+
+STEP 3: PERFORM SUBNETTING
+
+Original network: 192.168.1.0/24
+Original subnet mask: 255.255.255.0
+Required subnets: 2
+
+2^1 = 2 subnets
+Borrow 1 bit from host portion.
+
+New prefix = 24 + 1 = /25
+New subnet mask = 255.255.255.128
+Block size = 256 - 128 = 128
+
+Host bits = 32 - 25 = 7
+Total addresses per subnet = 2^7 = 128
+Usable hosts = 128 - 2 = 126
+
+SUBNET 1 (LEFT SIDE):
+
+Network Address:   192.168.1.0
+First Usable IP:   192.168.1.1
+Last Usable IP:    192.168.1.126
+Broadcast Address: 192.168.1.127
+Subnet Mask:       255.255.255.128
+
+SUBNET 2 (RIGHT SIDE):
+
+Network Address:   192.168.1.128
+First Usable IP:   192.168.1.129
+Last Usable IP:    192.168.1.254
+Broadcast Address: 192.168.1.255
+Subnet Mask:       255.255.255.128
+
+
+STEP 4: DECIDE IP ADDRESSES
+
+Left subnet:
+Router0 G0/0 = 192.168.1.1
+PC0          = 192.168.1.2
+PC1          = 192.168.1.3
+
+Right subnet:
+Router0 G0/1 = 192.168.1.129
+PC2          = 192.168.1.130
+PC3          = 192.168.1.131
+
+Remember:
+First usable IP = Router
+Next two usable IPs = PCs
+Subnet mask everywhere = 255.255.255.128
+
+
+STEP 5: CONFIGURE PCs
+
+Click PC -> Desktop -> IP Configuration -> Static
+
+PC0:
+IP Address:      192.168.1.2
+Subnet Mask:     255.255.255.128
+Default Gateway: 192.168.1.1
+
+PC1:
+IP Address:      192.168.1.3
+Subnet Mask:     255.255.255.128
+Default Gateway: 192.168.1.1
+
+PC2:
+IP Address:      192.168.1.130
+Subnet Mask:     255.255.255.128
+Default Gateway: 192.168.1.129
+
+PC3:
+IP Address:      192.168.1.131
+Subnet Mask:     255.255.255.128
+Default Gateway: 192.168.1.129
+
+Remember:
+- Default gateway = IP of connected router port.
+- Both PCs in the same subnet have the same gateway.
+- No IP configuration required for switches.
+- Subnet mask ends with 128, NOT 0.
+
+
+STEP 6: CONFIGURE ROUTER
+
+Click Router0 -> CLI
+Type no if asked for initial configuration.
+Press Enter.
+
 enable
 configure terminal
 
-interface gigabitethernet 0/0
-ip address 192.168.10.1 255.255.255.192
+interface g0/0
+ip address 192.168.1.1 255.255.255.128
 no shutdown
 exit
 
-interface gigabitethernet 0/1
-ip address 192.168.10.65 255.255.255.192
+interface g0/1
+ip address 192.168.1.129 255.255.255.128
 no shutdown
 exit
+end
 
-
-- G0/0 is the gateway for Subnet 1.
-- G0/1 is the gateway for Subnet 2.
-- no shutdown activates the router interfaces.
-Step 5: Configure PC IP addresses
-For each PC, click:
-
-PC → Desktop → IP Configuration → Static
-
-Enter these addresses:
-PC	IPv4 Address	Subnet Mask	Default Gateway
-PC0	192.168.10.2	255.255.255.192	192.168.10.1
-PC1	192.168.10.3	255.255.255.192	192.168.10.1
-PC2	192.168.10.66	255.255.255.192	192.168.10.65
-PC3	192.168.10.67	255.255.255.192	192.168.10.65
-
-Remember:
-- PC0 and PC1 belong to Subnet 1.
-- PC2 and PC3 belong to Subnet 2.
-- PCs in the same subnet use the same gateway.
-Step 6: Test connectivity using ping
-Click PC0 → Desktop → Command Prompt.
-
-Type:
-ping 192.168.10.66
-
-
-This tests communication between PC0 and PC2.
-
-Now type:
-ping 192.168.10.67
-
-
-This tests communication between PC0 and PC3.
-Expected result
-Packets: Sent = 4
-Received = 4
-Lost = 0
-
-
-The first ping may sometimes fail because ARP is resolving the MAC address. Repeat the command to verify.
-Step 7: Verify IP configuration
-On PC0, open Command Prompt and type:
-ipconfig
-
-
-Check the IP address, subnet mask and default gateway.
-
-On Router0 CLI, type:
-show ip interface brief
-
-
-Check that both interfaces show up/up.
-Step 8: Save the Packet Tracer file
-1. Click File.
-2. Select Save As.
-3. Enter Subnetting_Practical.pkt.
-4. Click Save.
-
-Important viva questions
-1. What is subnetting?
-
-Dividing one large network into smaller networks.
-
-2. What is a subnet mask?
-
-It identifies the network portion and host portion of an IP address.
-
-3. What is /26?
-
-It means 26 bits are used for the network portion.
-
-4. How many usable hosts are available in /26?
-
-62 usable hosts.
-
-5. What is a default gateway?
-
-It is the router address used to communicate with other networks.
-
-6. Which command is used to test connectivity?
-
-ping
-
-7. What does no shutdown do?
-
-It activates a router interface.
-
-8. Which command displays IP configuration?
-
-ipconfig
-
-9. Which command displays router interface status?
+Check interfaces:
 
 show ip interface brief
 
-Quick steps to memorise before the exam
-1. Add 1 router, 2 switches and 4 PCs.
-2. Connect devices using Copper Straight-Through cables.
-3. Divide 192.168.10.0/24 into two /26 subnets.
-4. Configure router interface IP addresses.
-5. Activate interfaces using no shutdown.
-6. Assign IP addresses and subnet masks to PCs.
-7. Configure default gateways.
-8. Test communication using ping.
-9. Verify using ipconfig and show ip interface brief.
-10. Save the Packet Tracer file.
+Both interfaces should be up/up.
+Wait until all wires become green.
+
+No OSPF, RIP or static routing required because
+both networks are directly connected to Router0.
+
+
+STEP 7: VERIFY ROUTING TABLE
+
+Router0 -> CLI
+
+show ip route
+
+Expected directly connected networks:
+
+C 192.168.1.0/25
+C 192.168.1.128/25
+
+C = Directly connected network
+L = Local interface address
+
+
+STEP 8: PING (CONNECTIVITY TESTING)
+
+PC0 -> Desktop -> Command Prompt
+
+TEST 1: PC0 to PC1 (Same subnet)
+
+ping 192.168.1.3
+
+Packets travel through Switch0 only.
+
+TEST 2: PC0 to PC2 (Different subnets)
+
+ping 192.168.1.130
+
+Packets travel through:
+PC0 -> Switch0 -> Router0 -> Switch1 -> PC2
+
+TEST 3: PC0 to PC3 (Different subnets)
+
+ping 192.168.1.131
+
+TEST 4: PC0 to Default Gateway
+
+ping 192.168.1.1
+
+TEST 5: PC2 to PC3 (Same subnet)
+
+PC2 -> Desktop -> Command Prompt
+
+ping 192.168.1.131
+
+TEST 6: PC2 to PC0 (Reverse connectivity)
+
+ping 192.168.1.2
+
+Expected for all ping tests:
+Packets Sent = 4
+Packets Received = 4
+Packets Lost = 0
+Packet Loss = 0%
+
+If first ping fails, wait and try again.
+
+
+STEP 9: SAVE
+
+Router0 -> CLI
+
+copy running-config startup-config
+
+Press Enter if asked for destination filename.
+Ctrl + S to save Packet Tracer file.
+
+
+========================================
+QUICK MEMORY TRICKS
+========================================
+
+1. Take devices
+2. Connect solid wires
+3. Calculate subnet mask
+4. Decide IP addresses
+5. Configure PCs
+6. Configure router interfaces
+7. Verify routing table
+8. Ping
+9. Save
+
+Devices:
+1 Router + 2 Switches + 4 PCs + 6 Solid Wires
+
+Original network: 192.168.1.0/24
+New prefix: /25
+Subnet mask: 255.255.255.128
+
+Remember last octets:
+
+LEFT SIDE:
+Router = 1
+PC0    = 2
+PC1    = 3
+
+RIGHT SIDE:
+Router = 129
+PC2    = 130
+PC3    = 131
+
+Router commands:
+
+enable
+configure terminal
+
+Remember IINE:
+I - interface g0/0
+I - ip address IP MASK
+N - no shutdown
+E - exit
+
+Repeat IINE for g0/1.
+
+end
+
+Verification commands:
+
+show ip interface brief
+show ip route
+
+Main ping commands from PC0:
+
+ping 192.168.1.3
+ping 192.168.1.130
+ping 192.168.1.131
+
+
+========================================
+IMPORTANT SUBNETTING FORMULAS
+========================================
+
+Number of subnets = 2^n
+n = Number of borrowed bits
+
+New prefix = Original prefix + Borrowed bits
+
+Host bits = 32 - New prefix
+
+Total addresses per subnet = 2^h
+Usable hosts per subnet = 2^h - 2
+h = Number of host bits
+
+Block size = 256 - Subnet mask value
+             in the changing octet
+
+First usable IP = Network address + 1
+Last usable IP = Broadcast address - 1
+Broadcast address = Next network address - 1
+
+
+========================================
+COMMON SUBNET MASKS
+========================================
+
+Prefix    Subnet Mask         Usable Hosts
+
+/24       255.255.255.0        254
+/25       255.255.255.128      126
+/26       255.255.255.192       62
+/27       255.255.255.224       30
+/28       255.255.255.240       14
+/29       255.255.255.248        6
+/30       255.255.255.252        2
+
+
+========================================
+IMPORTANT
+========================================
+
+Subnetting:
+Dividing a large network into smaller networks.
+
+Advantages of subnetting:
+- Efficient IP address utilisation.
+- Reduced broadcast traffic.
+- Better network management.
+- Improved network segmentation.
+
+Subnet mask:
+Separates network and host portions of an IP address.
+
+Network address:
+Identifies the network.
+Cannot be assigned to a host in our subnets.
+
+Broadcast address:
+Used to send packets to all hosts in a subnet.
+Cannot be assigned to a host in our subnets.
+
+Default gateway:
+Router interface used to communicate with other networks.
+
+Switch:
+Connects devices within the same LAN.
+Works at Layer 2.
+Uses MAC addresses.
+
+Router:
+Connects different networks.
+Works at Layer 3.
+Uses IP addresses.
+
+Same subnet communication:
+Does not require a router.
+
+Different subnet communication:
+Requires routing through a router.
+
+Why no OSPF or RIP?
+Both subnets are directly connected to the same router.
+
+Why no IP address for switches?
+Layer 2 switches can forward frames using MAC
+addresses without having an IP address.
+
+IPv4 address size: 32 bits
+Ping protocol: ICMP
+Ping purpose: Verify network connectivity.
+no shutdown: Activates router interface.
+CIDR: Classless Inter-Domain Routing.
+LAN: Local Area Network.
+
+Solid wire: Copper Straight-Through
+Dashed wire: Copper Cross-Over
+
+
+========================================
+RESULT
+========================================
+
+The network 192.168.1.0/24 is divided into two
+subnets using a /25 subnet mask.
+
+Subnet 1: 192.168.1.0/25
+Subnet 2: 192.168.1.128/25
+
+IP addresses are assigned to all PCs and router
+interfaces.
+
+Successful ping tests with 0% packet loss verify
+communication within the same subnet and between
+different subnets.
