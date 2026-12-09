@@ -1,0 +1,578 @@
+========================================================
+Q1(b): SWITCH AND ROUTER CONFIGURATION AND
+       SWITCH PORT ASSIGNMENT
+========================================================
+
+AIM:
+Configure a switch and router using Cisco Packet Tracer,
+assign switch ports to VLANs and establish communication
+between different VLANs using Router-on-a-Stick.
+
+========================================================
+STEP 1: SELECT DEVICES
+========================================================
+
+Network Devices -> Routers -> 2911 (1 Router)
+Network Devices -> Switches -> 2960 (1 Switch)
+End Devices -> PC (4 PCs)
+
+Router0
+Switch0
+PC0, PC1, PC2, PC3
+
+========================================================
+STEP 2: CONNECT DEVICES
+========================================================
+
+Use Copper Straight-Through (SOLID BLACK LINE)
+for all 5 connections.
+
+Router0 G0/0  <--> Switch0 G0/1
+PC0 Fa0       <--> Switch0 Fa0/1
+PC1 Fa0       <--> Switch0 Fa0/2
+PC2 Fa0       <--> Switch0 Fa0/3
+PC3 Fa0       <--> Switch0 Fa0/4
+
+TOPOLOGY:
+
+                  Router0
+                    G0/0
+                      |
+                    G0/1
+                  Switch0
+           /       /     \       \
+        Fa0/1   Fa0/2   Fa0/3   Fa0/4
+          |       |       |       |
+         PC0     PC1     PC2     PC3
+
+         VLAN 10          VLAN 20
+         GROUP1           GROUP2
+
+========================================================
+STEP 3: CONFIGURE PC IP ADDRESSES
+========================================================
+
+Click PC -> Desktop -> IP Configuration -> Static
+
+PC0:
+IP Address      : 10.0.0.2
+Subnet Mask     : 255.255.255.0
+Default Gateway : 10.0.0.1
+
+PC1:
+IP Address      : 10.0.0.3
+Subnet Mask     : 255.255.255.0
+Default Gateway : 10.0.0.1
+
+PC2:
+IP Address      : 20.0.0.2
+Subnet Mask     : 255.255.255.0
+Default Gateway : 20.0.0.1
+
+PC3:
+IP Address      : 20.0.0.3
+Subnet Mask     : 255.255.255.0
+Default Gateway : 20.0.0.1
+
+VLAN 10 Network: 10.0.0.0/24
+VLAN 20 Network: 20.0.0.0/24
+
+========================================================
+STEP 4: SWITCH CONFIGURATION
+========================================================
+
+Click Switch0 -> CLI -> Press Enter
+
+------------------------
+COMPLETE SWITCH COMMANDS
+------------------------
+
+enable
+configure terminal
+
+vlan 10
+name GROUP1
+exit
+
+vlan 20
+name GROUP2
+exit
+
+interface range fa0/1 - 2
+switchport mode access
+switchport access vlan 10
+exit
+
+interface range fa0/3 - 4
+switchport mode access
+switchport access vlan 20
+exit
+
+interface g0/1
+switchport mode trunk
+exit
+
+end
+
+========================================================
+STEP 5: VERIFY SWITCH CONFIGURATION
+========================================================
+
+show vlan brief
+show interfaces trunk
+
+EXPECTED VLAN OUTPUT:
+
+VLAN    Name       Ports
+10      GROUP1     Fa0/1, Fa0/2
+20      GROUP2     Fa0/3, Fa0/4
+
+EXPECTED TRUNK OUTPUT:
+
+Port    Status
+G0/1    trunking
+
+NOTE:
+Trunk may not appear in the output until the router's
+physical interface is activated.
+
+========================================================
+STEP 6: ROUTER CONFIGURATION
+========================================================
+
+Click Router0 -> CLI
+
+If asked:
+Would you like to enter the initial configuration dialog?
+Type: no
+
+------------------------
+COMPLETE ROUTER COMMANDS
+------------------------
+
+enable
+configure terminal
+
+interface g0/0
+no shutdown
+exit
+
+interface g0/0.10
+encapsulation dot1Q 10
+ip address 10.0.0.1 255.255.255.0
+exit
+
+interface g0/0.20
+encapsulation dot1Q 20
+ip address 20.0.0.1 255.255.255.0
+exit
+
+end
+
+NOTE:
+Do not assign an IP address to physical interface G0/0.
+IP addresses are assigned to its subinterfaces.
+
+No RIP, OSPF or static routing is required because
+both networks are directly connected to the router.
+
+========================================================
+STEP 7: VERIFY ROUTER CONFIGURATION
+========================================================
+
+show ip interface brief
+show ip route
+
+EXPECTED INTERFACE OUTPUT:
+
+Interface    IP Address    Status    Protocol
+G0/0         unassigned    up        up
+G0/0.10      10.0.0.1      up        up
+G0/0.20      20.0.0.1      up        up
+
+EXPECTED ROUTING TABLE:
+
+C    10.0.0.0/24 directly connected, G0/0.10
+L    10.0.0.1/32 directly connected, G0/0.10
+C    20.0.0.0/24 directly connected, G0/0.20
+L    20.0.0.1/32 directly connected, G0/0.20
+
+C = Connected network
+L = Local interface address
+
+========================================================
+STEP 8: PING TESTS
+========================================================
+
+Click PC0 -> Desktop -> Command Prompt
+
+TEST 1: Same VLAN communication (PC0 to PC1)
+
+ping 10.0.0.3
+
+TEST 2: Inter-VLAN communication (PC0 to PC2)
+
+ping 20.0.0.2
+
+TEST 3: Inter-VLAN communication (PC0 to PC3)
+
+ping 20.0.0.3
+
+TEST 4: Default gateway connectivity
+
+ping 10.0.0.1
+
+TEST 5: Other VLAN's gateway connectivity
+
+ping 20.0.0.1
+
+--------------------------------------------------------
+
+Click PC2 -> Desktop -> Command Prompt
+
+TEST 6: Same VLAN communication (PC2 to PC3)
+
+ping 20.0.0.3
+
+TEST 7: Reverse inter-VLAN communication (PC2 to PC0)
+
+ping 10.0.0.2
+
+TEST 8: Reverse inter-VLAN communication (PC2 to PC1)
+
+ping 10.0.0.3
+
+TEST 9: Default gateway connectivity
+
+ping 20.0.0.1
+
+--------------------------------------------------------
+
+EXPECTED RESULT:
+
+Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+If the first ping fails, wait a few seconds and retry.
+Initial packet loss may occur due to ARP resolution
+or switch port initialization.
+
+========================================================
+STEP 9: FINAL VERIFICATION COMMANDS
+========================================================
+
+ON SWITCH:
+
+show vlan brief
+show interfaces trunk
+show running-config
+show mac address-table
+
+ON ROUTER:
+
+show ip interface brief
+show ip route
+show running-config
+
+========================================================
+STEP 10: SAVE CONFIGURATION
+========================================================
+
+On Switch0 CLI:
+
+copy running-config startup-config
+
+Press Enter.
+
+On Router0 CLI:
+
+copy running-config startup-config
+
+Press Enter.
+
+Save Packet Tracer file using Ctrl + S.
+
+========================================================
+QUICK REVISION: COMPLETE FLOW
+========================================================
+
+1. Take 1 Router, 1 Switch and 4 PCs.
+2. Connect all using solid black wires.
+3. Assign IP addresses, masks and gateways to PCs.
+4. Create VLAN 10 and VLAN 20 on switch.
+5. Assign Fa0/1 and Fa0/2 to VLAN 10.
+6. Assign Fa0/3 and Fa0/4 to VLAN 20.
+7. Configure switch G0/1 as trunk port.
+8. Activate router G0/0 using no shutdown.
+9. Create router subinterface G0/0.10.
+10. Configure encapsulation and IP address.
+11. Create router subinterface G0/0.20.
+12. Configure encapsulation and IP address.
+13. Verify configurations.
+14. Perform same VLAN and inter-VLAN ping tests.
+15. Save configurations.
+
+========================================================
+MEMORY TRICKS
+========================================================
+
+1. CABLE:
+
+PC to Switch     = Solid
+Router to Switch = Solid
+
+All cables in this practical are solid.
+
+2. IP ADDRESSING:
+
+VLAN 10 -> 10.0.0.x
+VLAN 20 -> 20.0.0.x
+
+Gateway   = .1
+First PC  = .2
+Second PC = .3
+
+All subnet masks = 255.255.255.0
+
+3. SWITCH CONFIGURATION:
+
+CREATE -> ASSIGN -> TRUNK -> VERIFY
+
+Create:
+vlan
+name
+exit
+
+Assign:
+interface range
+switchport mode access
+switchport access vlan
+exit
+
+Trunk:
+interface
+switchport mode trunk
+exit
+end
+
+4. ROUTER CONFIGURATION:
+
+Physical interface:
+interface
+no shutdown
+exit
+
+Subinterface:
+interface
+encapsulation
+ip address
+exit
+
+Remember IEIE:
+
+I = Interface
+E = Encapsulation
+I = IP address
+E = Exit
+
+5. MATCH VLAN NUMBERS:
+
+VLAN 10:
+interface g0/0.10
+encapsulation dot1Q 10
+ip address 10.0.0.1 255.255.255.0
+
+VLAN 20:
+interface g0/0.20
+encapsulation dot1Q 20
+ip address 20.0.0.1 255.255.255.0
+
+========================================================
+IMPORTANT 
+========================================================
+
+Q1. What is a VLAN?
+
+VLAN stands for Virtual Local Area Network.
+It logically divides a physical network into separate
+broadcast domains.
+
+Q2. Why are VLANs used?
+
+- Network segmentation
+- Improved security through isolation
+- Reduced broadcast traffic
+- Easier network management
+
+Q3. What is switch port assignment?
+
+It is the process of assigning specific switch ports
+to a particular VLAN.
+
+Q4. What is an access port?
+
+An access port carries traffic belonging to a single
+VLAN. It is generally used to connect end devices
+such as PCs to a switch.
+
+Command:
+switchport mode access
+
+Q5. What is a trunk port?
+
+A trunk port carries traffic belonging to multiple
+VLANs over a single physical connection.
+
+Command:
+switchport mode trunk
+
+Q6. Difference between access and trunk port?
+
+Access:
+- Carries one VLAN.
+- Generally connects PCs to switches.
+
+Trunk:
+- Carries multiple VLANs.
+- Generally connects switches to switches or routers.
+
+Q7. Can two PCs belonging to different VLANs communicate
+    directly through a Layer 2 switch?
+
+No. They require a Layer 3 device such as a router
+or multilayer switch.
+
+Q8. What is inter-VLAN routing?
+
+The process of forwarding packets between different
+VLANs using a Layer 3 device.
+
+Q9. What is Router-on-a-Stick?
+
+It is an inter-VLAN routing technique in which a single
+physical router interface is divided into multiple
+logical subinterfaces to route traffic between VLANs.
+
+Q10. What is a subinterface?
+
+A logical interface created within a physical router
+interface.
+
+Example:
+G0/0.10
+G0/0.20
+
+Q11. What is IEEE 802.1Q?
+
+It is a VLAN tagging standard used to identify VLAN
+traffic over trunk links.
+
+Q12. What does encapsulation dot1Q 10 do?
+
+It associates the router subinterface with VLAN 10
+using IEEE 802.1Q encapsulation.
+
+Q13. Why is no shutdown used?
+
+Router interfaces are administratively disabled by
+default on these Packet Tracer routers.
+The command activates the interface.
+
+Q14. What is the purpose of a default gateway?
+
+It forwards packets from the local network to
+other networks.
+
+Q15. What is the default VLAN on a Cisco switch?
+
+VLAN 1.
+
+Q16. What is the difference between a switch and router?
+
+Switch:
+- Generally operates at Data Link Layer (Layer 2).
+- Uses MAC addresses.
+- Connects devices within a LAN.
+
+Router:
+- Operates at Network Layer (Layer 3).
+- Uses IP addresses.
+- Connects different networks.
+
+Q17. Which command displays VLAN assignments?
+
+show vlan brief
+
+Q18. Which command displays trunk ports?
+
+show interfaces trunk
+
+Q19. Which command displays router interface status?
+
+show ip interface brief
+
+Q20. Which command displays the routing table?
+
+show ip route
+
+Q21. Which command saves the configuration?
+
+copy running-config startup-config
+
+Q22. Which protocol is used by ping?
+
+ICMP (Internet Control Message Protocol).
+
+Q23. Does same VLAN communication require a router?
+
+No. Devices within the same VLAN and IP subnet can
+communicate through the switch.
+
+Q24. Why is no routing protocol required here?
+
+Both VLAN networks are directly connected to the
+router through its subinterfaces.
+
+Q25. What is the purpose of interface range?
+
+It allows multiple switch interfaces to be configured
+simultaneously.
+
+========================================================
+TROUBLESHOOTING
+========================================================
+
+If same VLAN ping fails:
+
+1. Check PC IP addresses.
+2. Check subnet masks.
+3. Check cable connections.
+4. Check switch port assignments using:
+   show vlan brief
+
+If same VLAN ping works but inter-VLAN ping fails:
+
+1. Check default gateways of PCs.
+2. Check trunk configuration:
+   show interfaces trunk
+
+3. Check router interface status:
+   show ip interface brief
+
+4. Check encapsulation dot1Q VLAN numbers.
+5. Check router subinterface IP addresses.
+6. Check physical interface G0/0 has no shutdown.
+7. Check routing table:
+   show ip route
+
+========================================================
+RESULT
+========================================================
+
+After successful ping verification, the switch and
+router are configured successfully.
+
+Switch ports are assigned to VLAN 10 and VLAN 20,
+and intra-VLAN and inter-VLAN communication is
+established using Router-on-a-Stick.
+
+========================================================
