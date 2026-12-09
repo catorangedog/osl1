@@ -1,164 +1,302 @@
-Assignment 9 – Dynamic Routing Deployment via RIP
-Aim: To configure Dynamic Routing using RIP (Routing Information Protocol) in Cisco Packet Tracer and test communication between two PCs.
-Step 1: Add devices
-Open Cisco Packet Tracer and add:
-Device	Model	Quantity
-Router	2911	3
-PC	PC-PT	2
+PRACTICAL: Dynamic Routing Deployment via RIP
 
-Step 2: Connect devices
-Use Copper Straight-Through cables.
+STEP 1: TAKE DEVICES
 
+- Network Devices -> Routers -> 2911 (3 routers)
+- End Devices -> PC (2 PCs)
+- Connections -> Copper Cross-Over (dashed black wire)
+- No switch required.
 
+STEP 2: CONNECT DEVICES
 
+PC0 ---- R0 ---- R1 ---- R2 ---- PC1
 
+PC0 FastEthernet0 -> R0 G0/0
+R0 G0/1 -> R1 G0/0
+R1 G0/1 -> R2 G0/0
+R2 G0/1 -> PC1 FastEthernet0
 
+Remember: Router left port = 0/0, right port = 0/1.
 
+STEP 3: DECIDE IP ADDRESSES
 
+Wire 1: 10.0.0.1 and 10.0.0.2
+Wire 2: 20.0.0.1 and 20.0.0.2
+Wire 3: 30.0.0.1 and 30.0.0.2
+Wire 4: 40.0.0.1 and 40.0.0.2
 
-lmsspada.kemdiktisaintek.go.id
+Left end of wire = .1
+Right end of wire = .2
+Subnet mask everywhere = 255.255.255.0
 
+STEP 4: CONFIGURE PCs
 
-Connect in this order:
-From	Port	To	Port
-PC0	Fa0	Router0	G0/0
-Router0	G0/1	Router1	G0/0
-Router1	G0/1	Router2	G0/0
-Router2	G0/1	PC1	Fa0
+Click PC -> Desktop -> IP Configuration -> Static
 
-Wait for green connection indicators.
-Step 3: Assign IP addresses to PCs
-Go to PC → Desktop → IP Configuration → Static.
+PC0:
+IP Address:      10.0.0.1
+Subnet Mask:     255.255.255.0
+Default Gateway: 10.0.0.2
 
-PC0
-Field	Value
-IP Address	192.168.1.10
-Subnet Mask	255.255.255.0
-Default Gateway	192.168.1.1
+PC1:
+IP Address:      40.0.0.2
+Subnet Mask:     255.255.255.0
+Default Gateway: 40.0.0.1
 
-PC1
-Field	Value
-IP Address	192.168.2.10
-Subnet Mask	255.255.255.0
-Default Gateway	192.168.2.1
+Default gateway = IP of connected router port.
 
-Step 4: Configure Router0 (Left)
-Click Router0 → CLI.
+STEP 5: CONFIGURE ROUTER INTERFACES
 
-Enter all commands:
+Click Router -> CLI
+Type no if asked for initial configuration.
+Press Enter.
+
+ROUTER 0:
+
 enable
 configure terminal
-
-interface gigabitethernet 0/0
-ip address 192.168.1.1 255.255.255.0
+interface g0/0
+ip address 10.0.0.2 255.255.255.0
 no shutdown
 exit
-
-interface gigabitethernet 0/1
-ip address 10.0.0.1 255.255.255.252
+interface g0/1
+ip address 20.0.0.1 255.255.255.0
 no shutdown
 exit
+end
 
+ROUTER 1:
 
-Step 5: Configure Router1 (Middle)
-Click Router1 → CLI.
 enable
 configure terminal
-
-interface gigabitethernet 0/0
-ip address 10.0.0.2 255.255.255.252
+interface g0/0
+ip address 20.0.0.2 255.255.255.0
 no shutdown
 exit
-
-interface gigabitethernet 0/1
-ip address 10.0.0.5 255.255.255.252
+interface g0/1
+ip address 30.0.0.1 255.255.255.0
 no shutdown
 exit
+end
 
+ROUTER 2:
 
-Step 6: Configure Router2 (Right)
-Click Router2 → CLI.
 enable
 configure terminal
-
-interface gigabitethernet 0/0
-ip address 10.0.0.6 255.255.255.252
+interface g0/0
+ip address 30.0.0.2 255.255.255.0
 no shutdown
 exit
-
-interface gigabitethernet 0/1
-ip address 192.168.2.1 255.255.255.0
+interface g0/1
+ip address 40.0.0.1 255.255.255.0
 no shutdown
 exit
+end
 
+Check interfaces using:
 
-Step 7: Configure RIP on Router0
-enable
+show ip interface brief
+
+All connected interfaces should be up/up.
+All wires should turn green.
+
+STEP 6: CONFIGURE RIP
+
+ROUTER 0:
+
 configure terminal
-
-router rip
-version 2
-no auto-summary
-network 192.168.1.0
-network 10.0.0.0
-exit
-
-
-Step 8: Configure RIP on Router1
-enable
-configure terminal
-
-router rip
-version 2
-no auto-summary
-network 10.0.0.0
-exit
-
-
-Step 9: Configure RIP on Router2
-enable
-configure terminal
-
 router rip
 version 2
 no auto-summary
 network 10.0.0.0
-network 192.168.2.0
-exit
+network 20.0.0.0
+end
+
+ROUTER 1:
+
+configure terminal
+router rip
+version 2
+no auto-summary
+network 20.0.0.0
+network 30.0.0.0
+end
+
+ROUTER 2:
+
+configure terminal
+router rip
+version 2
+no auto-summary
+network 30.0.0.0
+network 40.0.0.0
+end
+
+Remember:
+- router rip = Enables RIP routing.
+- version 2 = Enables RIPv2.
+- no auto-summary = Disables classful summarisation.
+- Advertise directly connected major networks.
+- No wildcard mask required.
+- No area required.
+- No process ID required.
+
+STEP 7: VERIFY RIP
+
+Open Router0 -> CLI
+
+show ip route
+show ip protocols
+
+Expected:
+- C = Directly connected network
+- L = Local interface address
+- R = RIP learned network
+
+Router0 should learn:
+30.0.0.0/24 through RIP
+40.0.0.0/24 through RIP
+
+STEP 8: PING (CONNECTIVITY TESTING)
+
+PC0 -> Desktop -> Command Prompt
+
+ping 40.0.0.2
+
+PC1 -> Desktop -> Command Prompt
+
+ping 10.0.0.1
+
+If ping fails, wait around 30 seconds and try again.
+
+Expected:
+Packets Sent = 4
+Packets Received = 4
+Packets Lost = 0
+Packet Loss = 0%
+
+STEP 9: SAVE
+
+On each router:
+
+copy running-config startup-config
+
+Press Enter if asked for destination filename.
+Ctrl + S to save Packet Tracer file.
 
 
-Step 10: Verify routing
-On Router0 CLI, enter:
-do show ip route
+========================================
+QUICK MEMORY TRICKS
+========================================
+
+1. Take devices
+2. Connect wires
+3. Configure PCs
+4. Configure router interfaces
+5. Configure RIP
+6. Verify
+7. Ping
+8. Save
+
+Router interface commands:
+
+enable
+configure terminal
+
+Remember IINE:
+I - interface g0/0
+I - ip address IP MASK
+N - no shutdown
+E - exit
+
+Repeat IINE for g0/1.
+
+RIP commands:
+
+Remember RVNN:
+
+R - router rip
+V - version 2
+N - no auto-summary
+N - network LEFT_NETWORK
+    network RIGHT_NETWORK
+
+end
+
+Verification commands:
+
+show ip interface brief
+show ip route
+show ip protocols
+
+Ping commands:
+
+PC0: ping 40.0.0.2
+PC1: ping 10.0.0.1
 
 
-Look for:
-- C – Connected routes
-- L – Local routes
-- R – RIP learned routes
-To check RIP configuration:
-do show ip protocols
+========================================
+OSPFv2 VS RIP
+========================================
+
+OSPFv2:
+- Link-state routing protocol
+- Dijkstra's algorithm
+- Metric: Cost
+- Administrative distance: 110
+- router ospf 1
+- Wildcard mask required
+- Area required
+- Routing table symbol: O
+
+RIP:
+- Distance-vector routing protocol
+- Bellman-Ford algorithm
+- Metric: Hop count
+- Administrative distance: 120
+- router rip
+- version 2
+- no auto-summary
+- No wildcard mask
+- No area
+- No process ID
+- Routing table symbol: R
 
 
-Step 11: Test connectivity
-Click PC0 → Desktop → Command Prompt.
+========================================
+IMPORTANT
+========================================
 
-Enter:
-ping 192.168.2.10
+RIP: Routing Information Protocol
+Type: Dynamic distance-vector routing protocol
+Algorithm: Bellman-Ford algorithm
+Metric: Hop count
+Maximum valid hop count: 15
+Hop count 16: Unreachable network
+Administrative distance: 120
+Routing update interval: 30 seconds
+Transport protocol: UDP
+Port number: 520
+RIPv1: Classful routing protocol
+RIPv2: Classless routing protocol
+RIPv1: Uses broadcast
+RIPv2: Uses multicast (224.0.0.9)
+RIPv2 supports VLSM and CIDR.
+RIPv2 carries subnet mask information.
+RIPng: RIP for IPv6
+no auto-summary: Disables classful summarisation
+no shutdown: Activates router interface
+Default gateway: Router IP connected to PC
+Ping: Checks end-to-end connectivity
+Switch: Not necessary for this topology
 
+Disadvantages of RIP:
+- Maximum 15 hops.
+- Slow convergence.
+- Not suitable for large networks.
+- Periodic updates consume bandwidth.
 
-Expected output
-Reply from 192.168.2.10
-Reply from 192.168.2.10
-Reply from 192.168.2.10
-Reply from 192.168.2.10
-
-Packets: Sent = 4
-Received = 4
-Lost = 0
-
-
-Step 12: Save the file
-Go to File → Save As.
-
-Filename: Assignment_9_RIP.pkt
+RESULT:
+Dynamic routing using RIPv2 is implemented.
+Successful ping with 0% packet loss verifies
+end-to-end communication between PC0 and PC1.
