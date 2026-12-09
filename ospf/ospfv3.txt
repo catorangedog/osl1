@@ -1,0 +1,288 @@
+PRACTICAL: Dynamic Routing Deployment via Single-Area OSPFv3
+
+STEP 1: TAKE DEVICES
+
+- Network Devices -> Routers -> 2911 (3 routers)
+- End Devices -> PC (2 PCs)
+- Connections -> Copper Cross-Over (dashed black wire)
+- No switch required.
+
+STEP 2: CONNECT DEVICES
+
+PC0 ---- R0 ---- R1 ---- R2 ---- PC1
+
+PC0 FastEthernet0 -> R0 G0/0
+R0 G0/1 -> R1 G0/0
+R1 G0/1 -> R2 G0/0
+R2 G0/1 -> PC1 FastEthernet0
+
+Remember: Router left port = 0/0, right port = 0/1.
+
+STEP 3: DECIDE IPv6 ADDRESSES
+
+Wire 1: 2001:DB8:10::1 and 2001:DB8:10::2
+Wire 2: 2001:DB8:20::1 and 2001:DB8:20::2
+Wire 3: 2001:DB8:30::1 and 2001:DB8:30::2
+Wire 4: 2001:DB8:40::1 and 2001:DB8:40::2
+
+Common starting part = 2001:DB8:
+Networks = 10, 20, 30, 40
+Left end of wire = ::1
+Right end of wire = ::2
+Prefix length everywhere = 64
+
+STEP 4: CONFIGURE PCs
+
+Click PC -> Desktop -> IP Configuration
+Scroll down to IPv6 Configuration -> Static
+
+PC0:
+IPv6 Address:    2001:DB8:10::1
+Prefix Length:   64
+Default Gateway: 2001:DB8:10::2
+
+PC1:
+IPv6 Address:    2001:DB8:40::2
+Prefix Length:   64
+Default Gateway: 2001:DB8:40::1
+
+Leave link-local address unchanged.
+Leave IPv4 configuration empty.
+Default gateway = IP of connected router port.
+
+STEP 5: CONFIGURE ROUTER INTERFACES
+
+Click Router -> CLI
+Type no if asked for initial configuration.
+Press Enter.
+
+ROUTER 0:
+
+enable
+configure terminal
+ipv6 unicast-routing
+interface g0/0
+ipv6 address 2001:DB8:10::2/64
+no shutdown
+exit
+interface g0/1
+ipv6 address 2001:DB8:20::1/64
+no shutdown
+exit
+end
+
+ROUTER 1:
+
+enable
+configure terminal
+ipv6 unicast-routing
+interface g0/0
+ipv6 address 2001:DB8:20::2/64
+no shutdown
+exit
+interface g0/1
+ipv6 address 2001:DB8:30::1/64
+no shutdown
+exit
+end
+
+ROUTER 2:
+
+enable
+configure terminal
+ipv6 unicast-routing
+interface g0/0
+ipv6 address 2001:DB8:30::2/64
+no shutdown
+exit
+interface g0/1
+ipv6 address 2001:DB8:40::1/64
+no shutdown
+exit
+end
+
+Check interfaces using:
+
+show ipv6 interface brief
+
+All connected interfaces should be up/up.
+All wires should turn green.
+
+STEP 6: CONFIGURE OSPFv3
+
+ROUTER 0:
+
+configure terminal
+ipv6 router ospf 1
+router-id 1.1.1.1
+exit
+interface g0/0
+ipv6 ospf 1 area 0
+exit
+interface g0/1
+ipv6 ospf 1 area 0
+exit
+end
+
+ROUTER 1:
+
+configure terminal
+ipv6 router ospf 1
+router-id 2.2.2.2
+exit
+interface g0/0
+ipv6 ospf 1 area 0
+exit
+interface g0/1
+ipv6 ospf 1 area 0
+exit
+end
+
+ROUTER 2:
+
+configure terminal
+ipv6 router ospf 1
+router-id 3.3.3.3
+exit
+interface g0/0
+ipv6 ospf 1 area 0
+exit
+interface g0/1
+ipv6 ospf 1 area 0
+exit
+end
+
+Remember:
+- No network command in this OSPFv3 configuration.
+- Enable OSPF directly on both interfaces.
+- Every router must have a unique router ID.
+- Router ID is a 32-bit identifier in IPv4 format.
+- Process ID = 1
+- Area = 0
+
+STEP 7: VERIFY OSPFv3
+
+Open Router0 -> CLI
+
+show ipv6 route
+show ipv6 ospf neighbor
+
+Expected:
+- C = Directly connected network
+- L = Local interface address
+- O = OSPF learned network
+- FULL = Successful OSPF adjacency
+
+STEP 8: PING
+
+PC0 -> Desktop -> Command Prompt
+
+ping 2001:DB8:40::2
+
+For reverse ping, open PC1:
+
+ping 2001:DB8:10::1
+
+If first ping fails, wait and try again.
+Expected: 4 replies, 0% packet loss.
+
+STEP 9: SAVE
+
+On each router:
+
+copy running-config startup-config
+
+Press Enter if asked for destination filename.
+Ctrl + S to save Packet Tracer file.
+
+
+========================================
+QUICK MEMORY TRICKS
+========================================
+
+1. Take devices
+2. Connect wires
+3. Configure PCs
+4. Configure router interfaces
+5. Configure OSPFv3
+6. Verify
+7. Ping
+8. Save
+
+Router interface commands:
+
+enable
+configure terminal
+ipv6 unicast-routing
+
+Remember IINE:
+I - interface g0/0
+I - ipv6 address IPv6_ADDRESS/64
+N - no shutdown
+E - exit
+
+Repeat IINE for g0/1.
+
+OSPFv3 commands:
+
+ipv6 router ospf 1
+router-id X.X.X.X
+exit
+
+interface g0/0
+ipv6 ospf 1 area 0
+exit
+
+interface g0/1
+ipv6 ospf 1 area 0
+exit
+end
+
+Verification commands:
+
+show ipv6 interface brief
+show ipv6 route
+show ipv6 ospf neighbor
+
+
+========================================
+OSPFv2 VS OSPFv3
+========================================
+
+OSPFv2:
+- IPv4
+- ip address
+- Subnet mask: 255.255.255.0
+- router ospf 1
+- network command
+- Wildcard mask: 0.0.0.255
+- Router ID can be selected automatically from IPv4.
+- show ip route
+- show ip ospf neighbor
+
+OSPFv3 (our configuration):
+- IPv6
+- ipv6 address
+- Prefix length: /64
+- ipv6 unicast-routing
+- ipv6 router ospf 1
+- router-id X.X.X.X
+- ipv6 ospf 1 area 0 on each interface
+- No wildcard mask required
+- show ipv6 route
+- show ipv6 ospf neighbor
+
+
+STEP 8: PING (CONNECTIVITY TESTING)
+
+PC0 -> Desktop -> Command Prompt
+
+ping 2001:DB8:40::2
+
+PC1 -> Desktop -> Command Prompt
+
+ping 2001:DB8:10::1
+
+Expected: Sent = 4, Received = 4, Lost = 0 (0% loss)
+
+If the first ping fails, wait a few seconds and repeat.
